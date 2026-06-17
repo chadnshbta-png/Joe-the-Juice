@@ -17,6 +17,11 @@ export default function AppPromo() {
     if (!root || prefersReducedMotion()) return;
 
     const ctx = gsap.context(() => {
+      // Phones get a gentler parallax: the stage is smaller, so halved travel
+      // keeps the floating cards beside the phone instead of sliding off it.
+      const isMobile = window.matchMedia("(max-width: 900px)").matches;
+      const k = isMobile ? 0.5 : 1;
+
       const scrub = (start = "top bottom", end = "bottom top") => ({
         trigger: root,
         start,
@@ -27,8 +32,13 @@ export default function AppPromo() {
       // Phone tilts/floats with scroll
       gsap.fromTo(
         ".phone",
-        { yPercent: 9, rotate: 3 },
-        { yPercent: -9, rotate: -2, ease: "none", scrollTrigger: scrub() }
+        { yPercent: 9 * k, rotate: isMobile ? 1.5 : 3 },
+        {
+          yPercent: -9 * k,
+          rotate: isMobile ? -1 : -2,
+          ease: "none",
+          scrollTrigger: scrub(),
+        }
       );
       // App feed gently scrolls inside the screen
       gsap.fromTo(
@@ -37,12 +47,12 @@ export default function AppPromo() {
         { yPercent: -8, ease: "none", scrollTrigger: scrub() }
       );
       // Halo depth
-      gsap.to(".app__halo", { yPercent: 16, ease: "none", scrollTrigger: scrub() });
+      gsap.to(".app__halo", { yPercent: 16 * k, ease: "none", scrollTrigger: scrub() });
 
       // Floating UI cards — layered parallax
-      gsap.to(".ucard--a", { yPercent: -46, ease: "none", scrollTrigger: scrub() });
-      gsap.to(".ucard--b", { yPercent: 34, ease: "none", scrollTrigger: scrub() });
-      gsap.to(".ucard--c", { yPercent: -24, ease: "none", scrollTrigger: scrub() });
+      gsap.to(".ucard--a", { yPercent: -46 * k, ease: "none", scrollTrigger: scrub() });
+      gsap.to(".ucard--b", { yPercent: 34 * k, ease: "none", scrollTrigger: scrub() });
+      gsap.to(".ucard--c", { yPercent: -24 * k, ease: "none", scrollTrigger: scrub() });
 
       // gentle idle float so cards feel alive
       gsap.utils.toArray<HTMLElement>(".ucard").forEach((c, i) => {
@@ -515,11 +525,25 @@ export default function AppPromo() {
           }
         }
         @media (max-width: 520px) {
+          /* Keep every floating card fully on-screen and a touch smaller so
+             they frame the phone rather than crowd it. */
+          .ucard {
+            padding: 0.6rem 0.8rem;
+          }
           .ucard--a {
-            left: -2%;
+            left: 0;
+            top: 9%;
+          }
+          .ucard--a strong {
+            font-size: 1.4rem;
           }
           .ucard--b {
-            right: -2%;
+            right: 0;
+            top: 23%;
+          }
+          .ucard--c {
+            left: 0;
+            bottom: 10%;
           }
         }
       `}</style>

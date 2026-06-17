@@ -19,17 +19,22 @@ export default function RevealManager() {
       return;
     }
 
+    // Phones skip the animated blur (the costliest part to composite while
+    // scrolling) and use slightly shorter travel/timing for a snappier,
+    // jank-free reveal. Desktop keeps the full soft-focus entrance.
+    const isMobile = window.matchMedia("(max-width: 820px)").matches;
+
     els.forEach((el) => {
       const type = el.dataset.reveal || "up";
       const from: gsap.TweenVars = {
         opacity: 0,
-        filter: "blur(8px)",
+        filter: isMobile ? "none" : "blur(8px)",
         willChange: "transform, opacity",
       };
-      if (type === "up") from.y = 46;
+      if (type === "up") from.y = isMobile ? 32 : 46;
       if (type === "scale") from.scale = 0.9;
-      if (type === "left") from.x = -60;
-      if (type === "right") from.x = 60;
+      if (type === "left") from.x = isMobile ? -40 : -60;
+      if (type === "right") from.x = isMobile ? 40 : 60;
       if (type === "clip") {
         from.clipPath = "inset(0 0 100% 0)";
         from.filter = "none";
@@ -38,18 +43,18 @@ export default function RevealManager() {
     });
 
     const batch = ScrollTrigger.batch("[data-reveal]", {
-      start: "top 86%",
+      start: isMobile ? "top 90%" : "top 86%",
       onEnter: (group) =>
         gsap.to(group, {
           opacity: 1,
           y: 0,
           x: 0,
           scale: 1,
-          filter: "blur(0px)",
+          filter: isMobile ? "none" : "blur(0px)",
           clipPath: "inset(0 0 0% 0)",
-          duration: 1.05,
+          duration: isMobile ? 0.8 : 1.05,
           ease: "power3.out",
-          stagger: 0.1,
+          stagger: isMobile ? 0.08 : 0.1,
           overwrite: true,
         }),
     });

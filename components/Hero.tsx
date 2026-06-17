@@ -24,17 +24,30 @@ export default function Hero() {
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) return;
 
-    const state = { frame: 0 };
+    // Mobile gets a lighter canvas: a lower DPR ceiling and cheaper image
+    // smoothing keep the scrubbed sequence fluid and cut fill-rate/memory
+    // pressure on phones, without touching the desktop's crisp rendering.
+    const isMobile = window.matchMedia("(max-width: 820px)").matches;
+    const maxDpr = isMobile ? 1.5 : 2;
 
-    const draw = () => {
-      const img = images[Math.round(state.frame)];
+    const state = { frame: 0 };
+    let lastIdx = -1;
+
+    const draw = (force = false) => {
+      const idx = Math.round(state.frame);
+      const img = images[idx];
       if (!img || !img.width) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
-      if (canvas.width !== Math.round(w * dpr)) canvas.width = Math.round(w * dpr);
-      if (canvas.height !== Math.round(h * dpr))
-        canvas.height = Math.round(h * dpr);
+      const tw = Math.round(w * dpr);
+      const th = Math.round(h * dpr);
+      const sized = canvas.width === tw && canvas.height === th;
+      // Scrubbing frequently holds on a single frame; skip the redraw when
+      // neither the frame index nor the canvas size changed. Identical output.
+      if (!force && sized && idx === lastIdx) return;
+      if (canvas.width !== tw) canvas.width = tw;
+      if (canvas.height !== th) canvas.height = th;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       // object-fit: cover
@@ -52,24 +65,37 @@ export default function Hero() {
         dy = 0;
         dx = (w - dw) / 2;
       }
-      ctx.imageSmoothingQuality = "high";
+      ctx.imageSmoothingQuality = isMobile ? "medium" : "high";
       ctx.drawImage(img, dx, dy, dw, dh);
+      lastIdx = idx;
     };
 
-    draw();
+    draw(true);
 
     // Respect reduced motion: just show a representative frame, no scroll pin.
     if (prefersReducedMotion()) {
       state.frame = TOTAL_FRAMES - 1;
-      draw();
+      draw(true);
       gsap.set([introRef.current, headlineRef.current], { autoAlpha: 1 });
       gsap.set(storiesRef.current?.children ?? [], { autoAlpha: 1 });
       return;
     }
 
     const ctxScope = gsap.context(() => {
-      const isMobile = window.matchMedia("(max-width: 820px)").matches;
       const pinFactor = isMobile ? 5.5 : 7;
+      // Mobile-adapted motion: shorter travel and lighter blur keep the
+      // floating copy on-screen and the GPU calm on phones. Desktop keeps
+      // its full cinematic distances.
+      const m = {
+        hlBlurIn: isMobile ? 9 : 16,
+        hlBlurOut: isMobile ? 8 : 14,
+        stBlurIn: isMobile ? 10 : 18,
+        stBlurOut: isMobile ? 8 : 12,
+        stX: isMobile ? 34 : 70,
+        stXOut: isMobile ? 16 : 30,
+        idle: isMobile ? 10 : 18,
+        idleHl: isMobile ? 9 : 16,
+      };
 
       const tl = gsap.timeline({
         scrollTrigger: {
@@ -122,7 +148,7 @@ export default function Hero() {
       tl.set(headlineRef.current, { autoAlpha: 1 }, at(280));
       tl.fromTo(
         headlineLines,
-        { yPercent: 130, opacity: 0, filter: "blur(16px)", scale: 1.08 },
+        { yPercent: 130, opacity: 0, filter: `blur(${m.hlBlurIn}px)`, scale: 1.08 },
         {
           yPercent: 0,
           opacity: 1,
@@ -139,7 +165,7 @@ export default function Hero() {
         {
           yPercent: -130,
           opacity: 0,
-          filter: "blur(14px)",
+          filter: `blur(${m.hlBlurOut}px)`,
           ease: "power2.in",
           duration: 16,
           stagger: 4,
@@ -166,9 +192,9 @@ export default function Hero() {
           {
             autoAlpha: 0,
             yPercent: 55,
-            x: 70 * dir,
+            x: m.stX * dir,
             scale: 0.92,
-            filter: "blur(18px)",
+            filter: `blur(${m.stBlurIn}px)`,
           },
           {
             autoAlpha: 1,
@@ -188,9 +214,9 @@ export default function Hero() {
             {
               autoAlpha: 0,
               yPercent: -46,
-              x: -30 * dir,
+              x: -m.stXOut * dir,
               scale: 1.05,
-              filter: "blur(12px)",
+              filter: `blur(${m.stBlurOut}px)`,
               ease: "power2.in",
               duration: 16,
             },
@@ -201,7 +227,7 @@ export default function Hero() {
         // continuous idle float so the text feels alive in space
         if (inner) {
           gsap.to(inner, {
-            y: dir > 0 ? -18 : 18,
+            y: dir > 0 ? -m.idle : m.idle,
             duration: 3.4 + i * 0.5,
             ease: "sine.inOut",
             repeat: -1,
@@ -212,7 +238,7 @@ export default function Hero() {
 
       // gentle idle float on the headline group too
       gsap.to(headlineRef.current, {
-        y: -16,
+        y: -m.idleHl,
         duration: 4,
         ease: "sine.inOut",
         repeat: -1,
@@ -223,7 +249,7 @@ export default function Hero() {
     }, heroRef);
 
     const onResize = () => {
-      draw();
+      draw(true);
       ScrollTrigger.refresh();
     };
     window.addEventListener("resize", onResize);
@@ -601,6 +627,13 @@ export default function Hero() {
         }
 
         @media (max-width: 860px) {
+          /* Clear the fixed navbar at the top and the home indicator at the
+             bottom, so the masthead and CTA always sit in the safe zone. */
+          .hero__inner {
+            padding: max(4.75rem, calc(env(safe-area-inset-top) + 4.25rem))
+              var(--gut)
+              max(1.5rem, calc(env(safe-area-inset-bottom) + 1.1rem));
+          }
           .hero__scrim {
             background: linear-gradient(
               to top,
@@ -619,8 +652,12 @@ export default function Hero() {
             font-size: clamp(2.1rem, 9vw, 3.2rem);
           }
           .hero__lead {
-            max-width: 34ch;
+            max-width: 32ch;
             font-size: 1rem;
+            margin-top: 1.1rem;
+          }
+          .hero__cta {
+            margin-top: 1.4rem;
           }
           .hero__sidemeta {
             display: none;
@@ -634,8 +671,18 @@ export default function Hero() {
         }
 
         @media (max-width: 820px) {
+          /* Bigger, more confident floating headline on phones. */
+          .hero__headline :global(.hl-line) {
+            font-size: clamp(2.6rem, 13vw, 4.6rem);
+          }
+          /* Anchor the storytelling copy to the lower third so it floats
+             below the centred cup instead of across it. GSAP keeps driving
+             the transform; only the resting anchor changes. */
           .hero-story {
-            width: min(80vw, 34ch);
+            top: auto;
+            bottom: max(12%, calc(env(safe-area-inset-bottom) + 8%));
+            transform: none;
+            width: min(82vw, 32ch);
           }
           .hero-story--left,
           .hero-story--right {
@@ -648,6 +695,21 @@ export default function Hero() {
           }
           .hero-story--right .hero-story__text {
             margin-left: 0;
+          }
+          .hero-story__text {
+            margin-top: 0.9rem;
+            font-size: 1rem;
+          }
+          .hero-story__kicker {
+            margin-bottom: 0.7rem;
+          }
+        }
+
+        @media (max-width: 520px) {
+          /* Two-up CTA so the buttons never wrap into a tall stack and the
+             whole intro stays comfortably above the fold. */
+          .hero__cta :global(.btn) {
+            flex: 1 1 0;
           }
         }
       `}</style>

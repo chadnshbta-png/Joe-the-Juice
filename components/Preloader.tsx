@@ -108,7 +108,13 @@ export default function Preloader() {
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          padding: clamp(1.4rem, 4vw, 3rem);
+          /* Respect the safe area so the counter/track never sit under the
+             notch or home indicator. Resolves to the plain clamp on desktop
+             (insets are 0). */
+          padding: max(clamp(1.4rem, 4vw, 3rem), env(safe-area-inset-top))
+            max(clamp(1.4rem, 4vw, 3rem), env(safe-area-inset-right))
+            max(clamp(1.4rem, 4vw, 3rem), env(safe-area-inset-bottom))
+            max(clamp(1.4rem, 4vw, 3rem), env(safe-area-inset-left));
           overflow: hidden;
         }
         .pl-mark {

@@ -266,7 +266,7 @@ export default function MenuShowcase() {
             margin-top: 1rem;
           }
           .menu__link {
-            grid-template-columns: 2.4rem 1fr auto;
+            grid-template-columns: 2.4rem 1fr;
           }
           .menu__arrow {
             display: none;
@@ -276,6 +276,15 @@ export default function MenuShowcase() {
           }
           .menu__preview {
             display: none;
+          }
+          /* Touch can't hover — give a clear press state instead so tapping a
+             category feels responsive. */
+          .menu__row:active .menu__link::before {
+            opacity: 1;
+            transform: scaleY(1);
+          }
+          .menu__row:active .menu__name {
+            transform: translateX(0.5rem);
           }
         }
       `}</style>

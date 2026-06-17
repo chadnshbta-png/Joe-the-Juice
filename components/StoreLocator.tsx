@@ -205,10 +205,18 @@ export default function StoreLocator() {
           .stores__intro {
             position: static;
           }
+          /* Touch press state, since hover lift never fires on a phone. */
+          .store:active {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 40px -26px rgba(10, 10, 10, 0.22);
+          }
         }
         @media (max-width: 560px) {
           .stores__list {
             grid-template-columns: 1fr;
+          }
+          .store {
+            min-height: 0;
           }
         }
       `}</style>

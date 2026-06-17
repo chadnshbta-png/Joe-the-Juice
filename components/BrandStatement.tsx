@@ -323,16 +323,45 @@ export default function BrandStatement() {
         }
 
         @media (max-width: 860px) {
+          /* Collapse the doubled-up section + body padding so the marquee and
+             content sit in a tighter, intentional rhythm on phones. */
+          .statement {
+            padding-block: clamp(2.5rem, 7vw, 4rem);
+          }
           .statement__body {
             grid-template-columns: 1fr;
             gap: clamp(3rem, 10vw, 5rem);
+            padding-block: clamp(2rem, 6vw, 3rem);
           }
           .statement__media {
             order: -1;
             max-width: 26rem;
+            margin-inline: auto;
           }
           .statement__text {
             max-width: 26ch;
+          }
+        }
+        @media (max-width: 480px) {
+          .statement__media {
+            max-width: 21rem;
+          }
+          /* Pull the floating tag fully inside the frame so it never clips
+             against the screen edge on small phones. */
+          .story__tag {
+            right: 3%;
+            bottom: 10%;
+            font-size: 0.74rem;
+            padding: 0.6rem 0.95rem;
+          }
+          .story__chip--a {
+            width: 38%;
+          }
+          .story__credo {
+            gap: 1.4rem 2rem;
+          }
+          .story__credo li {
+            flex: 1 1 40%;
           }
         }
       `}</style>

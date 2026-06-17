@@ -62,6 +62,9 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 2,
+  // Let the layout paint edge-to-edge so we can manage the notch / home
+  // indicator ourselves with env(safe-area-inset-*). No effect on desktop.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

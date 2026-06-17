@@ -254,6 +254,24 @@ export default function Navbar() {
           .nav__burger {
             display: block;
           }
+          /* Keep the bar and menu out from under the notch / status bar now
+             that the page paints edge-to-edge (viewport-fit: cover). */
+          .nav {
+            padding-top: max(
+              clamp(0.9rem, 2vw, 1.4rem),
+              env(safe-area-inset-top)
+            );
+          }
+          .nav.is-scrolled {
+            padding-top: max(0.7rem, env(safe-area-inset-top));
+          }
+          .navmenu {
+            padding-top: max(var(--gut), calc(env(safe-area-inset-top) + 1.4rem));
+            padding-bottom: max(
+              var(--gut),
+              calc(env(safe-area-inset-bottom) + 1.4rem)
+            );
+          }
         }
       `}</style>
     </>

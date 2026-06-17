@@ -56,15 +56,18 @@ export default function PopularProducts() {
         });
       });
 
-      // Mobile: simple reveal of stacked cards
+      // Mobile: reveal each stacked card as it actually scrolls into view,
+      // so the section tells its story progressively instead of firing the
+      // whole column at once.
       mm.add("(max-width: 820px)", () => {
-        gsap.from(".pcard", {
-          opacity: 0,
-          y: 50,
-          duration: 0.9,
-          ease: "power3.out",
-          stagger: 0.12,
-          scrollTrigger: { trigger: track, start: "top 80%" },
+        gsap.utils.toArray<HTMLElement>(".pcard").forEach((card) => {
+          gsap.from(card, {
+            opacity: 0,
+            y: 36,
+            duration: 0.7,
+            ease: "power3.out",
+            scrollTrigger: { trigger: card, start: "top 88%" },
+          });
         });
       });
     }, section);

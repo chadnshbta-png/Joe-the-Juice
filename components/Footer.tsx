@@ -185,6 +185,15 @@ export default function Footer() {
             grid-template-columns: repeat(2, 1fr);
             gap: 2rem 1.5rem;
           }
+          /* Keep the bottom row above the home indicator. */
+          .footer {
+            padding-bottom: max(2rem, calc(env(safe-area-inset-bottom) + 1.2rem));
+          }
+          /* Roomier tap targets for the link columns on touch. */
+          .footer__col a {
+            display: inline-block;
+            padding-block: 0.2rem;
+          }
         }
       `}</style>
     </footer>
